@@ -10,6 +10,8 @@
   "scripts": {
     "test": "node --test",
     "check:invariants": "node scripts/check-invariants.mjs",
+    "eval:check": "node scripts/eval-review.mjs --check-all",
+    "eval:review": "node scripts/eval-review.mjs",
     "release:preview": "node scripts/release-preview.mjs"
   },
   "repository": {

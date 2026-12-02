@@ -41,6 +41,7 @@ jobs:
 
       - run: npm ci
       - run: npm run check:invariants
+      - run: npm run eval:check
       - run: npm test
       - run: npm pack --dry-run
 
