@@ -7,11 +7,12 @@ function printHelp() {
   console.log(`codex-arsenal
 
 Usage:
-  codex-arsenal init [--yes] [--force] [--dir <path>]
+  codex-arsenal init [--yes] [--force] [--dry-run] [--dir <path>]
   codex-arsenal list
-  codex-arsenal get <id...> [--force] [--dir <path>]
+  codex-arsenal get <id...> [--force] [--dry-run] [--dir <path>]
 
 By default, existing files are skipped. Use --force to overwrite them.
+Use --dry-run with get or init --yes for a path and conflict preview without writing files.
 `);
 }
 
@@ -23,7 +24,7 @@ function nonOptionArgs(args) {
       index += 1;
       continue;
     }
-    if (arg === "--yes" || arg === "-y" || arg === "--force") {
+    if (arg === "--yes" || arg === "-y" || arg === "--force" || arg === "--dry-run") {
       continue;
     }
     result.push(arg);
@@ -47,6 +48,7 @@ async function main(argv) {
   const [command = "init", ...args] = argv;
   const dir = readOption(args, "--dir", readOption(args, "-d", process.cwd()));
   const force = args.includes("--force");
+  const dryRun = args.includes("--dry-run");
 
   if (command === "help" || command === "--help" || command === "-h") {
     printHelp();
@@ -63,12 +65,28 @@ async function main(argv) {
     if (!ids.length) {
       throw new Error("get requires at least one item id");
     }
-    await runInit({ preSelected: findManifestItems(ids), skipPrompt: true, dir, force });
+    const result = await runInit({
+      preSelected: findManifestItems(ids),
+      skipPrompt: true,
+      dir,
+      force,
+      dryRun
+    });
+    if (result.failed > 0) {
+      process.exitCode = 1;
+    }
     return;
   }
 
   if (command === "init") {
-    await runInit({ yes: args.includes("--yes") || args.includes("-y"), dir, force });
+    const yes = args.includes("--yes") || args.includes("-y");
+    if (dryRun && !yes) {
+      throw new Error("init --dry-run requires --yes");
+    }
+    const result = await runInit({ yes, dir, force, dryRun });
+    if (result.failed > 0) {
+      process.exitCode = 1;
+    }
     return;
   }
 
