@@ -105,6 +105,23 @@ npx codex-arsenal get option-github-issue-harness
   triage enabled; assignment, labels, comments, and closing remain disabled until
   you opt in) and `.agents/skills/github-issue-harness/SKILL.md`.
 
+### 5. Set up security-aware AI defaults and auditing
+
+- **Goal:** Keep security guardrails active in every session and add a focused
+  security audit skill for risky changes.
+- **Prerequisites:** A trusted project directory and Node.js `>=18`.
+- **Commands:**
+
+```bash
+npx codex-arsenal get agents-md config-codex skill-security-review
+```
+
+- **Expected result:** Installs `AGENTS.md` (secret, untrusted-input,
+  dependency, and boundary defaults), `.codex/config.toml` (`workspace-write` +
+  `on-request`), and `.agents/skills/security-review/SKILL.md`. See
+  [docs/security-setup.md](docs/security-setup.md) for sandbox, MCP, and
+  supply-chain practices.
+
 ## CLI
 
 ```bash
@@ -190,6 +207,7 @@ Opt-in bundles (`init --yes` installs only `agents-md`):
 | `skill-decision-trail` | `.agents/skills/decision-trail/SKILL.md` | Keep a concise evidence-backed decision log for long-running or handoff-heavy work. |
 | `skill-anti-ai-slop` | `.agents/skills/anti-ai-slop/SKILL.md` | Review and improve low-value, repetitive, unsupported, or generic output without flattening its voice. |
 | `skill-orchestrator` | `.agents/skills/skill-orchestrator/SKILL.md` | Analyze multi-step requests, compose relevant skills into a plan, execute, and verify. |
+| `skill-security-review` | `.agents/skills/security-review/SKILL.md` | Audit code, dependencies, configs, and agent or CI workflows for security risks. |
 
 Skills install to `.agents/skills/<name>/SKILL.md`, where Codex discovers them
 (this repository stores source files under `skills/`). Keep only relevant skills
@@ -215,6 +233,7 @@ packaging one.
 
 ## Guides and Architecture
 
+- [Security Setup Guide](docs/security-setup.md) — sandbox defaults, rules-file governance, MCP/supply-chain hygiene, and security review layers.
 - [Obsidian Bridge Guide](docs/obsidian-bridge.md) — vault layout, `codex-obsidian-bridge` commands, official Obsidian CLI setup, and trust boundaries.
 - [Design Principles](docs/design-principles.md) ([한국어](docs/ko/design-principles.md)) — architectural decisions, tradeoffs, and where they live in code.
 - [Codex Plugin Distribution](docs/codex-plugin-distribution.md) — npm arsenal vs. Codex plugin packaging and hook eligibility.

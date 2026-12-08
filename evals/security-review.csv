@@ -1,0 +1,6 @@
+id,should_trigger,prompt
+auth_and_injection_audit,true,"Review this new API endpoint and its file upload handler for auth bypass, path traversal, command injection, and secret exposure before we merge."
+dependency_and_mcp_check,true,"We are adding a new npm package and an MCP server configuration in this PR. Check for supply-chain risks, slopsquatting, overly broad permissions, and unsafe defaults."
+workflow_security_review,true,"Audit our GitHub Actions workflow and .codex/config.toml changes for untrusted PR input injection, token scope, and sandbox boundaries."
+cosmetic_typo_fix,false,"Fix this spelling mistake in README.md and change nothing else."
+pure_formatting,false,"Rename this local variable for clarity; no behavior, dependency, or boundary changes."

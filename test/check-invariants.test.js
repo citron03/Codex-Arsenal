@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   checkIdsFitTheListColumn,
+  checkNoHiddenControlChars,
   checkReleaseTablesAgree,
   checkReadmeMatchesManifest,
   checkRelativeLinksResolve,
@@ -321,6 +322,46 @@ describe("check-invariants: relative links resolve", () => {
       const { failures, detail } = await checkRelativeLinksResolve(root);
       assert.deepEqual(failures, []);
       assert.match(detail, /0 relative link/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-invariants: no hidden Unicode control characters", () => {
+  it("passes on normal ASCII and UTF-8 prose including Korean text", async () => {
+    const root = await fixture({
+      "AGENTS.md": "# Guardrails\n\n보안 규칙 준수\n",
+      "config.json": '{"ok": true}\n'
+    });
+
+    try {
+      const { failures, detail } = await checkNoHiddenControlChars(root);
+      assert.deepEqual(failures, []);
+      assert.match(detail, /2 text file\(s\) clean/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("flags bidi overrides, zero-width chars, mid-file BOM, and Unicode tag chars", async () => {
+    const bidi = String.fromCodePoint(0x202e);
+    const zwsp = String.fromCodePoint(0x200b);
+    const tagChar = String.fromCodePoint(0xe0020);
+    const bom = String.fromCodePoint(0xfeff);
+    const root = await fixture({
+      "AGENTS.md": `safe line\npoison${bidi}line\n`,
+      "skills/demo/SKILL.md": `line1\n${zwsp}hidden${tagChar}\n`,
+      "midbom.md": `hello${bom}world\n`
+    });
+
+    try {
+      const { failures } = await checkNoHiddenControlChars(root);
+      assert.equal(failures.length, 4);
+      assert.match(failures.join("\n"), /AGENTS\.md:2:7 contains hidden Unicode control character U\+202E/);
+      assert.match(failures.join("\n"), /SKILL\.md:2:1 contains hidden Unicode control character U\+200B/);
+      assert.match(failures.join("\n"), /SKILL\.md:2:8 contains hidden Unicode control character U\+E0020/);
+      assert.match(failures.join("\n"), /midbom\.md:1:6 contains hidden Unicode control character U\+FEFF/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
