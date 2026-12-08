@@ -13,20 +13,25 @@ import { ID_COLUMN_WIDTH, MANIFEST } from "../lib/manifest.js";
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKIP_DIRS = new Set(["node_modules", ".git", "coverage"]);
+const TEXT_EXTENSIONS = new Set([".md", ".js", ".mjs", ".json", ".toml", ".csv", ".sh", ".yml", ".yaml"]);
 
-async function markdownFiles(dir, found = []) {
+async function collectFiles(dir, extensions, found = []) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (SKIP_DIRS.has(entry.name)) {
       continue;
     }
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      await markdownFiles(full, found);
-    } else if (entry.name.endsWith(".md")) {
+      await collectFiles(full, extensions, found);
+    } else if (extensions.has(path.extname(entry.name))) {
       found.push(full);
     }
   }
   return found;
+}
+
+function markdownFiles(dir) {
+  return collectFiles(dir, new Set([".md"]));
 }
 
 function readmeIdsByCategory(readme) {
@@ -247,13 +252,65 @@ export async function checkReleaseTablesAgree(root, files = RELEASE_TABLE_FILES)
   return { failures, detail: `${tables.size} copies agree` };
 }
 
+function isHiddenControlCodePoint(cp, isFileStart) {
+  if (cp === 0xfeff) {
+    return !isFileStart;
+  }
+  if (cp === 0x061c || cp === 0x200e || cp === 0x200f || cp === 0x2060) {
+    return true;
+  }
+  if (cp >= 0x200b && cp <= 0x200d) {
+    return true;
+  }
+  if (cp >= 0x202a && cp <= 0x202e) {
+    return true;
+  }
+  if (cp >= 0x2066 && cp <= 0x2069) {
+    return true;
+  }
+  if (cp >= 0xe0000 && cp <= 0xe007f) {
+    return true;
+  }
+  return false;
+}
+
+// Rules-file poisoning and Trojan Source attacks hide instructions or alter
+// control flow with invisible zero-width, bidi, or Unicode tag characters.
+export async function checkNoHiddenControlChars(root) {
+  const files = await collectFiles(root, TEXT_EXTENSIONS);
+  const failures = [];
+
+  for (const file of files) {
+    const contents = await readFile(file, "utf8");
+    const lines = contents.split(/\r?\n/);
+    let atFileStart = true;
+
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+      let col = 1;
+      for (const char of lines[lineIndex]) {
+        const cp = char.codePointAt(0);
+        if (isHiddenControlCodePoint(cp, atFileStart)) {
+          const hex = cp.toString(16).toUpperCase().padStart(4, "0");
+          failures.push(`${path.relative(root, file)}:${lineIndex + 1}:${col} contains hidden Unicode control character U+${hex}`);
+        }
+        atFileStart = false;
+        col += 1;
+      }
+      atFileStart = false;
+    }
+  }
+
+  return { failures, detail: `${files.length} text file(s) clean` };
+}
+
 export function repositoryChecks(root = REPO_ROOT, manifest = MANIFEST, columnWidth = ID_COLUMN_WIDTH) {
   return [
     ["README tables match the manifest", () => checkReadmeMatchesManifest(root, manifest)],
     ["manifest ids fit the list column", () => checkIdsFitTheListColumn(manifest, columnWidth)],
     ["skill metadata matches Agent Skills requirements", () => checkSkillNamesMatchDirectories(root)],
     ["relative links resolve", () => checkRelativeLinksResolve(root)],
-    ["release tables agree", () => checkReleaseTablesAgree(root)]
+    ["release tables agree", () => checkReleaseTablesAgree(root)],
+    ["no hidden Unicode control characters", () => checkNoHiddenControlChars(root)]
   ];
 }
 

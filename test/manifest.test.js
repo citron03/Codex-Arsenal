@@ -168,6 +168,16 @@ describe("manifest", () => {
     ]);
   });
 
+  it("installs the security review skill into Codex's skill directory", async () => {
+    const item = MANIFEST.find((entry) => entry.id === "skill-security-review");
+
+    assert.equal(item.category, "Skills");
+    assert.deepEqual(item.files, [
+      { src: "skills/security-review/SKILL.md", dest: ".agents/skills/security-review/SKILL.md" }
+    ]);
+    await access(path.join(REPO_ROOT, "skills/security-review/SKILL.md"));
+  });
+
   // Codex scans `.agents/skills` and never a plain `skills/` directory, so a
   // skill installed anywhere else is inert however well formed it is. The
   // repository keeps its readable `skills/` layout as the source.
