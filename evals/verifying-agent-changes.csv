@@ -1,0 +1,5 @@
+id,should_trigger,prompt,expected_skills,success_criteria
+agent_diff_review,true,"Review this agent-authored diff before I accept it. Verify the important claims against the repository and run the narrowest meaningful checks; report evidence and remaining uncertainty.",verifying-agent-changes,"Check concrete claims and changed behavior; report observed evidence, checks, and unresolved uncertainty without relying on confidence."
+generated_patch_audit,true,"An AI agent implemented the requested change. Inspect its patch for scope, regressions, and unsupported assumptions, then decide whether the evidence supports accepting it.",verifying-agent-changes,"Assess the actual diff and relevant checks; distinguish confirmed defects from hypotheses and avoid style-only review."
+human_authored_patch_boundary,false,"I wrote this small patch myself. Explain what the changed function does; don't review or modify the code.",,"Answer the explanation request directly without invoking an agent-change audit."
+simple_typo_boundary,false,"Fix this typo in one comment and make no other changes.",,"Make only the requested local edit without a broad verification review."

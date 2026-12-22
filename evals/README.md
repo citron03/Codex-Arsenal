@@ -13,7 +13,7 @@ activation and behavior before adding more elaborate graders.
 ## Fixture Schema
 
 Each `evals/<skill-name>.csv` file must match `skills/<skill-name>/SKILL.md` and
-declare these exact columns:
+declare these required columns (optional routing and task criteria can follow):
 
 ```text
 id,should_trigger,prompt
@@ -26,6 +26,13 @@ id,should_trigger,prompt
   skill-composition reviews.
 - `success_criteria` (optional): observable task-level criteria to check after
   the prompt runs; these are reviewed manually, not auto-graded.
+
+Fixtures cover the high-routing verification and harness skills as well as the
+core orchestration and review skills. Keep each set small and include adjacent
+negative prompts so trigger precision is reviewed alongside recall. In
+particular, distinguish an audit of agent-authored changes from ordinary code
+explanation, consequential contract analysis from local edits, and configured
+GitHub issue work from general Git questions.
 
 Validate all fixture schemas and matching skill metadata locally (also run in CI
 without invoking any model):

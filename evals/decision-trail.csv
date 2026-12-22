@@ -1,0 +1,5 @@
+id,should_trigger,prompt,expected_skills,success_criteria
+long_running_handoff,true,"This task spans several phases and another agent will take over tomorrow. Keep a concise append-only decision trail of meaningful choices, blockers, checkpoints, and actual verification evidence without copying the full conversation.",decision-trail,"Record only meaningful decisions and verified checkpoints in the prescribed format; omit secrets and transcript content."
+multi_phase_decisions,true,"Track the key decisions and evidence while coordinating this multi-step migration so the work can be resumed after a handoff.",decision-trail,"Use a concise append-only log with resolvable evidence pointers and report the decisions at handoff."
+quick_question,false,"What does this regular expression match? Just explain it; no files need to change.",,"Answer directly without creating a decision log."
+small_patch,false,"Change this one heading and run the relevant check. This is a short self-contained edit with no handoff.",,"Complete the small task without creating an unnecessary decision trail."

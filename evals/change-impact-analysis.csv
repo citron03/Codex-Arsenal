@@ -1,0 +1,5 @@
+id,should_trigger,prompt,expected_skills,success_criteria
+api_contract_change,true,"This change modifies a public API response and persisted records. Trace downstream consumers, identify realistic regressions, and choose focused checks for the critical assumptions.",change-impact-analysis,"Trace changed contracts to consumers; state trigger, impact, and evidence for each consequential risk."
+integration_side_effects,true,"We are changing how the CLI writes configuration and calls an external service. Assess downstream behavior and the safety assumptions that need verification before release.",change-impact-analysis,"Identify affected callers and side effects, prioritize critical assumptions, and recommend proportional checks."
+local_name_change,false,"Rename this private local variable for clarity. No behavior, API, data, or integration changes are involved.",,"Handle the small local edit without producing a change-impact report."
+read_only_explanation,false,"Explain what this function returns without changing files or analyzing a proposed change.",,"Answer directly without running change-impact analysis."
