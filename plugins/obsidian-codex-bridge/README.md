@@ -1,5 +1,9 @@
 # obsidian-codex-bridge
 
+**Status: sketch only.** The npm package already provides `codex-obsidian-bridge`
+for note sync, opening/revealing notes, and article drafts; this directory is
+not an installable Codex plugin.
+
 Plugin sketch for connecting Codex sessions to an Obsidian vault.
 
 ## Goal
@@ -36,3 +40,12 @@ Configure `obsidian.launch.open` and `obsidian.launch.reveal` in
 back to an `obsidian://` URI if no CLI command is configured. File sync and
 article drafting write Markdown directly to the configured vault paths; they do
 not require the CLI, but they do require a correct and trusted vault path.
+
+## Graduation or Retirement
+
+Graduate this sketch only if a current, supported Codex plugin capability adds
+user value that the packaged CLI and project instructions cannot provide, its
+manifest passes the current official packaging requirements, and its user flow
+has an end-to-end test. If the CLI remains sufficient or plugin capabilities do
+not support the proposed workflow, retire this wrapper sketch while keeping the
+working npm bridge and its documentation.

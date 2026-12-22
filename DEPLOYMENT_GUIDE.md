@@ -37,6 +37,9 @@ Codex-Arsenal is distributed as the public npm package `codex-arsenal`. Releases
 
 The `Release` workflow runs the tests, computes the next version, publishes to npm through Trusted Publishing, and creates the git tag and GitHub release. Do not run `npm version` or push tags by hand; semantic-release owns both.
 
+For recurring compatibility, security, and documentation maintenance, see the
+[Maintainer Review Cadence](docs/maintainer-checklist.md).
+
 ## Preview A Release
 
 Check what the next release would be without publishing anything:

@@ -248,6 +248,7 @@ packaging one.
 - [Codex Plugin Distribution](docs/codex-plugin-distribution.md) — npm arsenal vs. Codex plugin packaging and hook eligibility.
 - [Skill Evals](evals/README.md) — routing and task-outcome review sheets plus revision-pinned improvement records.
 - [Deployment Guide](DEPLOYMENT_GUIDE.md) and [npm Publishing](docs/npm-publishing.md) — release checklist, `semantic-release`, and OIDC Trusted Publishing.
+- [Maintainer Review Cadence](docs/maintainer-checklist.md) — Codex-release, monthly security, and quarterly documentation reviews.
 
 ## Development and Releases
 

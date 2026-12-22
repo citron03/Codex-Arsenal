@@ -264,6 +264,13 @@ checker.
 **Where.** `scripts/check-invariants.mjs`, and the gates in
 `.github/workflows/ci.yml` and `.github/workflows/publish.yml`.
 
+The invariant suite also parses shipped JSON configs and checks workflow
+permission declarations and direct interpolation of common untrusted GitHub
+event fields into shell scripts. `codex-arsenal doctor` provides a separate,
+read-only check of a consuming project's `AGENTS.md`, Codex sandbox settings,
+skill metadata, and hidden Unicode controls. Neither check is a complete
+security audit; both state the boundary of what they inspect.
+
 ## 12. Verification follows the user's surface
 
 A project needs a repeatable way to exercise the behavior people actually use,
@@ -327,7 +334,26 @@ it asks for a proportional check and permits an explicit unverified result.
 **Where.** `skills/change-impact-analysis/SKILL.md`, installable through
 `lib/manifest.js` as `skill-change-impact-analysis`.
 
-## 15. Instructions are defaults, not a script for every task
+## 15. Failures should become testable improvements
+
+Skill routing and task outcomes are reviewed with small positive and negative
+prompt fixtures. When a review finds a meaningful miss, the evaluator can
+scaffold a revision-pinned record that separates observed evidence from a
+hypothesis, names a falsifiable change, and tracks adjacent regression cases.
+
+**Why.** A skill that sounds plausible is not evidence that it activates in the
+right situations or that its workflow succeeds. Small boundary cases make
+misrouting visible, while a pinned record keeps later changes tied to the case
+that motivated them.
+
+**What it cost.** Fixtures and manual review take maintenance and do not create
+a statistical benchmark. Results are only evidence for the prompts, target
+version, and observed trials; the project deliberately does not auto-score
+model behavior or infer causality from one run.
+
+**Where.** `evals/*.csv`, `scripts/eval-review.mjs`, and `evals/README.md`.
+
+## 16. Instructions are defaults, not a script for every task
 
 The shared `AGENTS.md` and skill descriptions should set clear boundaries and
 completion expectations without prescribing every tool call. Skills stay
