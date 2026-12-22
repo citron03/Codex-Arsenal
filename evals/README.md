@@ -76,3 +76,30 @@ responses automatically.
    reviewed description behaved as expected on those boundary prompts for that
    Codex version; it is not a statistical benchmark or guarantee for unseen
    prompts.
+
+## Turn Failures into Improvements
+
+When a review shows a missed/false activation, wrong skill composition, or a
+task-level failure, create a revision-pinned improvement record for that case:
+
+```bash
+npm run eval:review -- evals/skill-orchestrator.csv \
+  --lesson skill_composition \
+  --target "codex-cli / <model-version>" \
+  --out evals/lessons/skill-orchestrator-skill-composition.md
+```
+
+The record captures the exact case prompt, expected route and success criteria,
+Git revision, and baseline skill/fixture hashes. Fill in observed behavior and
+evidence before diagnosing a cause. Keep confirmed observations separate from
+hypotheses; then make one focused change to a skill, fixture, or tool/config and
+write a falsifiable prediction. Link the regression case IDs, including a
+nearby negative-routing case when applicable.
+
+After the change, rerun the original case and regression set on the same target
+when possible. Record candidate hashes, trial counts, task results, and evidence
+in the before/after table. Keep the change only when evidence supports the
+prediction without breaking adjacent cases; otherwise revise, revert, or mark
+the result inconclusive. Do not present a manually reviewed record as an
+automated score. Commit useful records with their associated fixture/skill
+change, and omit private session content or credentials.

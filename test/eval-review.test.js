@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { promisify } from "node:util";
 import {
   REPO_ROOT,
+  generateImprovementRecord,
   generateReviewSheet,
   parseCsv,
   renderReviewMarkdown,
@@ -148,12 +149,58 @@ describe("eval-review: review sheet generation", () => {
     }
   });
 
+  it("creates a revision-pinned improvement record for an eval case", async () => {
+    const root = await mkdtemp(join(tmpdir(), "codex-arsenal-lesson-"));
+
+    try {
+      await mkdir(join(root, "evals"), { recursive: true });
+      await mkdir(join(root, "skills", "demo-skill"), { recursive: true });
+      await writeFile(
+        join(root, "evals", "demo-skill.csv"),
+        'id,should_trigger,prompt,expected_skills,success_criteria\nroute,true,"Do the workflow",demo-skill,"Complete and verify"\n',
+        "utf8"
+      );
+      await writeFile(
+        join(root, "skills", "demo-skill", "SKILL.md"),
+        "---\nname: demo-skill\ndescription: Run the demo workflow carefully.\n---\n",
+        "utf8"
+      );
+
+      const record = await generateImprovementRecord({
+        root,
+        csvPath: "evals/demo-skill.csv",
+        caseId: "route",
+        targetVersion: "codex-test / model-test",
+        now: new Date("2026-12-02T11:00:00Z")
+      });
+
+      assert.match(record, /Skill Improvement Record: demo-skill \/ route/);
+      assert.match(record, /codex-test \/ model-test/);
+      assert.match(record, /Expected skills: demo-skill/);
+      assert.match(record, /Success criteria: Complete and verify/);
+      assert.match(record, /Baseline \| recorded above/);
+      assert.match(record, /Predicted behavior change \(falsifiable\)/);
+      assert.match(record, /Outcome: \[ \] keep/);
+      await assert.rejects(
+        generateImprovementRecord({ root, csvPath: "evals/demo-skill.csv", caseId: "missing", targetVersion: "codex-test" }),
+        /Unknown eval case "missing"/
+      );
+      await assert.rejects(
+        generateImprovementRecord({ root, csvPath: "evals/demo-skill.csv", caseId: "route" }),
+        /requires --target/
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("validates all repository eval fixtures and writes JSON/Markdown sheets via CLI", async () => {
     const validated = await validateAllFixtures(REPO_ROOT);
     assert.ok(validated.length >= 3);
 
     const outDir = await mkdtemp(join(tmpdir(), "codex-arsenal-eval-cli-"));
     const jsonOut = join(outDir, "review.json");
+    const lessonOut = join(outDir, "lesson.md");
     const scriptPath = new URL("../scripts/eval-review.mjs", import.meta.url).pathname;
 
     try {
@@ -179,6 +226,21 @@ describe("eval-review: review sheet generation", () => {
       assert.ok(parsed.negativeCases.length > 0);
       assert.deepEqual(parsed.positiveCases[0].expectedSkills, ["skill-orchestrator"]);
       assert.match(parsed.positiveCases[0].successCriteria, /Plan covers API, migration, and UI/);
+
+      await execFileAsync(process.execPath, [
+        scriptPath,
+        "evals/skill-orchestrator.csv",
+        "--lesson",
+        "skill_composition",
+        "--target",
+        "codex-test / model-test",
+        "--out",
+        lessonOut
+      ]);
+      const lesson = await readFile(lessonOut, "utf8");
+      assert.match(lesson, /Skill Improvement Record: skill-orchestrator \/ skill_composition/);
+      assert.match(lesson, /Expected skills: skill-orchestrator/);
+      assert.match(lesson, /change the smallest relevant skill or fixture/);
 
       await assert.rejects(
         execFileAsync(process.execPath, [

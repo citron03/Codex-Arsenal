@@ -332,6 +332,99 @@ export async function generateReviewSheet({
   };
 }
 
+export async function generateImprovementRecord({
+  root = REPO_ROOT,
+  csvPath,
+  caseId,
+  skillName,
+  targetVersion,
+  now = new Date()
+}) {
+  if (!targetVersion?.trim()) {
+    throw new Error("An improvement record requires --target <codex-or-model-version>");
+  }
+  const resolvedCsv = path.resolve(root, csvPath);
+  const relativeCsv = path.relative(root, resolvedCsv).split(path.sep).join("/");
+  const csvContent = await readFile(resolvedCsv, "utf8");
+  const { cases } = validateEvalFixture(csvContent, relativeCsv || csvPath);
+  const evalCase = cases.find((entry) => entry.id === caseId);
+  if (!evalCase) {
+    throw new Error(`Unknown eval case "${caseId}" in ${relativeCsv}`);
+  }
+
+  const resolvedSkill = skillName || path.basename(resolvedCsv, ".csv");
+  const skill = await readSkillMetadata(root, resolvedSkill);
+  const headInfo = await gitInfo(root);
+  const fixtureGit = await gitInfo(root, relativeCsv);
+  const skillGit = await gitInfo(root, skill.path);
+  const expectedSkills = evalCase.expectedSkills?.length ? evalCase.expectedSkills.join(", ") : "not specified";
+
+  return [
+    `# Skill Improvement Record: ${skill.name} / ${caseId}`,
+    "",
+    "Use this record only after a concrete failure or unexpected result. Separate observed facts from hypotheses; change the smallest relevant skill or fixture, then rerun this case and its nearby regression cases.",
+    "",
+    "## Baseline",
+    "",
+    `- Date: ${isoDateUtc(now)}`,
+    `- Target Codex / model: ${targetVersion || "TBD"}`,
+    `- Git HEAD: ${headInfo.commit ? `${headInfo.commit}${headInfo.dirty ? " (dirty)" : ""}` : "unavailable"}`,
+    `- Skill: ${skill.path} (sha256:${skill.sha256})`,
+    `- Eval fixture: ${relativeCsv} (sha256:${sha256(csvContent)})`,
+    `- Skill last commit: ${skillGit.commit || "unavailable"}`,
+    `- Fixture last commit: ${fixtureGit.commit || "unavailable"}`,
+    `- Case ID: ${caseId}`,
+    "",
+    "## Case Contract",
+    "",
+    `- Expected activation: ${evalCase.shouldTrigger ? "yes" : "no"}`,
+    `- Expected skills: ${expectedSkills}`,
+    `- Success criteria: ${evalCase.successCriteria || "not specified"}`,
+    "",
+    "### Prompt",
+    "",
+    evalCase.prompt,
+    "",
+    "## Observed Failure",
+    "",
+    "- Failure type: [ ] missed activation  [ ] false activation  [ ] wrong skill composition  [ ] task criterion missed  [ ] verification not faithful  [ ] scope/authorization issue  [ ] other",
+    "- Actual activation and selected skills:",
+    "- Actual task outcome:",
+    "- Evidence (trace, output, diff, or command result):",
+    "- What is confirmed vs. still a hypothesis:",
+    "",
+    "## Smallest Proposed Change",
+    "",
+    "- Target: [ ] skill description  [ ] skill instructions  [ ] eval fixture  [ ] tool/config  [ ] other",
+    "- Change:",
+    "- Predicted behavior change (falsifiable):",
+    "- Why this addresses the evidenced cause:",
+    "- Possible regression or tradeoff:",
+    "",
+    "## Regression Set",
+    "",
+    "List existing or new case IDs that must be rerun, including at least one adjacent negative case if routing changed:",
+    "- Case IDs:",
+    "- New fixture cases added (if needed):",
+    "",
+    "## Before / After Evidence",
+    "",
+    "Use the same target version and task conditions where possible. For variable model behavior, record trial counts and results rather than selecting a favorable run.",
+    "",
+    "| Revision | Skill / fixture hashes | Trials | Routing result | Task criteria | Evidence |",
+    "| --- | --- | --- | --- | --- | --- |",
+    "| Baseline | recorded above | | | | |",
+    "| Candidate | | | | | |",
+    "",
+    "## Decision",
+    "",
+    "- Outcome: [ ] keep  [ ] revise again  [ ] revert  [ ] inconclusive",
+    "- Decision evidence:",
+    "- Commit / follow-up record:",
+    ""
+  ].join("\n");
+}
+
 function escapeCell(value) {
   return String(value).replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
@@ -430,14 +523,15 @@ Usage:
   node scripts/eval-review.mjs --check-all
   node scripts/eval-review.mjs --check <csv...>
   node scripts/eval-review.mjs <csv-path> [--target <version>] [--format md|json] [--skill <name>] [--out <path>]
+  node scripts/eval-review.mjs <csv-path> --lesson <case-id> --target <version> --out <path.md> [--skill <name>]
 
-Validates eval CSV fixtures and generates a versioned manual review sheet.
+Validates eval fixtures, generates manual review sheets, and scaffolds improvement records.
 `);
 }
 
 function positionalArgs(args) {
   const result = [];
-  const valueFlags = new Set(["--target", "--format", "--skill", "--out"]);
+  const valueFlags = new Set(["--target", "--format", "--skill", "--out", "--lesson"]);
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (valueFlags.has(arg)) {
@@ -495,6 +589,28 @@ async function main(argv) {
   const targetVersion = readOption(argv, "--target");
   const skillName = readOption(argv, "--skill");
   const outPath = readOption(argv, "--out");
+  const lessonCaseId = readOption(argv, "--lesson");
+
+  if (lessonCaseId) {
+    if (!outPath) {
+      throw new Error("--lesson requires --out <path.md>");
+    }
+    if (!targetVersion) {
+      throw new Error("--lesson requires --target <codex-or-model-version>");
+    }
+    const record = await generateImprovementRecord({
+      root: REPO_ROOT,
+      csvPath,
+      caseId: lessonCaseId,
+      skillName,
+      targetVersion
+    });
+    const resolvedOut = path.resolve(REPO_ROOT, outPath);
+    await mkdir(path.dirname(resolvedOut), { recursive: true });
+    await writeFile(resolvedOut, record, "utf8");
+    console.log(`Wrote improvement record to ${outPath}`);
+    return;
+  }
 
   const sheet = await generateReviewSheet({
     root: REPO_ROOT,

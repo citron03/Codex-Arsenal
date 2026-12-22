@@ -237,7 +237,7 @@ packaging one.
 - [Obsidian Bridge Guide](docs/obsidian-bridge.md) — vault layout, `codex-obsidian-bridge` commands, official Obsidian CLI setup, and trust boundaries.
 - [Design Principles](docs/design-principles.md) ([한국어](docs/ko/design-principles.md)) — architectural decisions, tradeoffs, and where they live in code.
 - [Codex Plugin Distribution](docs/codex-plugin-distribution.md) — npm arsenal vs. Codex plugin packaging and hook eligibility.
-- [Skill Evals](evals/README.md) — fixture schema validation and manual activation review sheets.
+- [Skill Evals](evals/README.md) — routing and task-outcome review sheets plus revision-pinned improvement records.
 - [Deployment Guide](DEPLOYMENT_GUIDE.md) and [npm Publishing](docs/npm-publishing.md) — release checklist, `semantic-release`, and OIDC Trusted Publishing.
 
 ## Development and Releases
