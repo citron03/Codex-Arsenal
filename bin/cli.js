@@ -4,6 +4,7 @@ import { ID_COLUMN_WIDTH, MANIFEST, findManifestItems } from "../lib/manifest.js
 import { runInit } from "../lib/installer.js";
 import { readOption } from "../lib/cli-options.js";
 import { inspectProject, printDoctorReport } from "../lib/doctor.js";
+import { inspectInstalledItems, printStatusReport } from "../lib/status.js";
 
 function printHelp() {
   console.log(`codex-arsenal
@@ -13,10 +14,12 @@ Usage:
   codex-arsenal list
   codex-arsenal get <id...> [--force] [--dry-run] [--dir <path>]
   codex-arsenal doctor [--dir <path>]
+  codex-arsenal status [<id...>] [--diff] [--dir <path>]
 
 By default, existing files are skipped. Use --force to overwrite them.
 Use --dry-run with get or init --yes for a path and conflict preview without writing files.
 doctor inspects project guidance and Codex settings without executing or modifying them.
+status compares installed manifest files with packaged files without writing to the project.
 `);
 }
 
@@ -67,6 +70,18 @@ async function main(argv) {
   if (command === "doctor") {
     const findings = await inspectProject(path.resolve(dir));
     if (printDoctorReport(findings) !== 0) process.exitCode = 1;
+    return;
+  }
+
+  if (command === "status") {
+    const ids = args.filter((arg, index) => {
+      if (arg === "--dir" || arg === "-d") return false;
+      if (index > 0 && (args[index - 1] === "--dir" || args[index - 1] === "-d")) return false;
+      return arg !== "--diff";
+    });
+    const items = ids.length ? findManifestItems(ids) : MANIFEST;
+    const results = await inspectInstalledItems(items, dir, { diff: args.includes("--diff") });
+    if (printStatusReport(results) !== 0) process.exitCode = 1;
     return;
   }
 

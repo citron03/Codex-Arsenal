@@ -129,6 +129,7 @@ codex-arsenal init [--yes] [--force] [--dry-run] [--dir <path>]
 codex-arsenal list
 codex-arsenal get <id...> [--force] [--dry-run] [--dir <path>]
 codex-arsenal doctor [--dir <path>]
+codex-arsenal status [<id...>] [--diff] [--dir <path>]
 codex-obsidian-bridge sync|open|reveal|draft [options]
 ```
 
@@ -139,6 +140,9 @@ codex-obsidian-bridge sync|open|reveal|draft [options]
   `codex-md`).
 - `doctor` performs a read-only check of `AGENTS.md`, `.codex/config.toml`, and
   `.agents/skills/*/SKILL.md`; it never runs project commands or edits files.
+- `status` compares installed manifest files with packaged versions and reports
+  `up-to-date`, `modified`, `missing`, or `unsafe`; pass `--diff` for line-level
+  changes. With no IDs, it checks the whole catalog and never writes files.
 - `--force` overwrites existing regular files (symbolic links are still refused).
 - `--dry-run` works with `get` and `init --yes`:
   - **What it inspects:** resolves selected manifest entries, validates path
@@ -150,6 +154,7 @@ codex-obsidian-bridge sync|open|reveal|draft [options]
 - `codex-obsidian-bridge` commands are documented in
   [docs/obsidian-bridge.md](docs/obsidian-bridge.md).
 - `doctor` checks are documented in [docs/security-setup.md](docs/security-setup.md).
+- `status` is documented in [docs/installation-status.md](docs/installation-status.md).
 
 The package is published on npm as [`codex-arsenal`](https://www.npmjs.com/package/codex-arsenal).
 

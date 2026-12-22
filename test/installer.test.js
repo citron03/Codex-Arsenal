@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, it } from "node:test";
@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { promisify } from "node:util";
 import { installItems, runInit } from "../lib/installer.js";
 import { MANIFEST } from "../lib/manifest.js";
+import { inspectInstalledItems } from "../lib/status.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -325,5 +326,60 @@ describe("installer", () => {
     } finally {
       await rm(rootDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("installed file status", () => {
+  const item = MANIFEST.find((entry) => entry.id === "agents-md");
+  const packaged = "line one\nline two\nline three\n";
+  const source = async () => packaged;
+
+  it("reports missing, up-to-date, and modified destinations", async () => {
+    const targetDir = await mkdtemp(join(tmpdir(), "codex-arsenal-status-"));
+    try {
+      await writeFile(join(targetDir, "AGENTS.md"), packaged, "utf8");
+      const exact = await inspectInstalledItems([item], targetDir, { readSourceFile: source });
+      assert.equal(exact[0].status, "up-to-date");
+      await writeFile(join(targetDir, "AGENTS.md"), "line one\nlocal line\nline three\n", "utf8");
+      const changed = await inspectInstalledItems([item], targetDir, { diff: true, readSourceFile: source });
+      assert.equal(changed[0].status, "modified");
+      assert.match(changed[0].diff, /-local line\n\+line two/);
+      await rm(join(targetDir, "AGENTS.md"));
+      const missing = await inspectInstalledItems([item], targetDir, { readSourceFile: source });
+      assert.equal(missing[0].status, "missing");
+      assert.deepEqual(await readdir(targetDir), []);
+    } finally { await rm(targetDir, { recursive: true, force: true }); }
+  });
+
+  it("marks escaped destinations and symlink parents unsafe", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "codex-arsenal-status-path-"));
+    const targetDir = join(rootDir, "target");
+    const outsideDir = join(rootDir, "outside");
+    try {
+      await mkdir(targetDir);
+      await mkdir(outsideDir);
+      await writeFile(join(outsideDir, "secret.txt"), "private", "utf8");
+      await symlink(outsideDir, join(targetDir, "linked"));
+      const items = [
+        { id: "escape", files: [{ src: "x", dest: "../outside/secret.txt" }] },
+        { id: "symlink", files: [{ src: "x", dest: "linked/secret.txt" }] }
+      ];
+      const results = await inspectInstalledItems(items, targetDir, { readSourceFile: source });
+      assert.deepEqual(results.map((result) => result.status), ["unsafe", "unsafe"]);
+      assert.equal(await readFile(join(outsideDir, "secret.txt"), "utf8"), "private");
+    } finally { await rm(rootDir, { recursive: true, force: true }); }
+  });
+
+  it("CLI supports status diffs and rejects invalid item IDs", async () => {
+    const targetDir = await mkdtemp(join(tmpdir(), "codex-arsenal-status-cli-"));
+    const cliPath = new URL("../bin/cli.js", import.meta.url).pathname;
+    try {
+      const { stdout } = await execFileAsync(process.execPath, [cliPath, "status", "agents-md", "--diff", "--dir", targetDir]);
+      assert.match(stdout, /missing\s+AGENTS\.md/);
+      await assert.rejects(
+        execFileAsync(process.execPath, [cliPath, "status", "not-a-real-item", "--dir", targetDir]),
+        (error) => error.code === 1 && /Unknown item: not-a-real-item/.test(error.stderr)
+      );
+    } finally { await rm(targetDir, { recursive: true, force: true }); }
   });
 });
