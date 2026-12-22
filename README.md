@@ -128,6 +128,7 @@ npx codex-arsenal get agents-md config-codex skill-security-review
 codex-arsenal init [--yes] [--force] [--dry-run] [--dir <path>]
 codex-arsenal list
 codex-arsenal get <id...> [--force] [--dry-run] [--dir <path>]
+codex-arsenal doctor [--dir <path>]
 codex-obsidian-bridge sync|open|reveal|draft [options]
 ```
 
@@ -136,6 +137,8 @@ codex-obsidian-bridge sync|open|reveal|draft [options]
 - `list` prints all manifest entries grouped by category.
 - `get` installs one or more manifest entries by ID (or legacy alias such as
   `codex-md`).
+- `doctor` performs a read-only check of `AGENTS.md`, `.codex/config.toml`, and
+  `.agents/skills/*/SKILL.md`; it never runs project commands or edits files.
 - `--force` overwrites existing regular files (symbolic links are still refused).
 - `--dry-run` works with `get` and `init --yes`:
   - **What it inspects:** resolves selected manifest entries, validates path
@@ -146,6 +149,7 @@ codex-obsidian-bridge sync|open|reveal|draft [options]
     not compute a content diff, and creates no directories or files.
 - `codex-obsidian-bridge` commands are documented in
   [docs/obsidian-bridge.md](docs/obsidian-bridge.md).
+- `doctor` checks are documented in [docs/security-setup.md](docs/security-setup.md).
 
 The package is published on npm as [`codex-arsenal`](https://www.npmjs.com/package/codex-arsenal).
 

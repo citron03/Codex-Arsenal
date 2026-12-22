@@ -54,3 +54,26 @@ Each layer addresses a different class of risk:
   and shell logs. Use minimal `permissions` in `.github/workflows/` and avoid
   interpolating untrusted PR titles, branch names, or issue bodies directly into
   `run:` shell commands.
+
+## 4. Read-Only Project Doctor
+
+Run the project doctor from the repository you want to inspect:
+
+```bash
+npx codex-arsenal doctor
+npx codex-arsenal doctor --dir ./path/to/project
+```
+
+It reports whether `AGENTS.md` is present and free of hidden Unicode controls,
+checks `.codex/config.toml` for `sandbox_mode` and `approval_policy`, and
+validates the name and description in each `.agents/skills/*/SKILL.md`. Missing
+optional setup is reported as a warning; unsafe settings, malformed skill
+metadata, hidden controls, and non-regular skill files fail the command.
+
+The doctor is read-only: it does not execute commands from project files,
+contact services, or create or modify files. It is a targeted configuration
+sanity check, not a complete TOML/YAML parser, policy audit, or proof that the
+project is safe. The repository's `npm run check:invariants` separately checks
+shipped config JSON syntax and workflow permission declarations/direct
+interpolation of GitHub event fields into `run:` scripts; it does not prove
+that workflow permissions are least-privilege or detect every expression flow.

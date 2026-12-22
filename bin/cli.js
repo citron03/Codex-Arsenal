@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import path from "node:path";
 import { ID_COLUMN_WIDTH, MANIFEST, findManifestItems } from "../lib/manifest.js";
 import { runInit } from "../lib/installer.js";
 import { readOption } from "../lib/cli-options.js";
+import { inspectProject, printDoctorReport } from "../lib/doctor.js";
 
 function printHelp() {
   console.log(`codex-arsenal
@@ -10,9 +12,11 @@ Usage:
   codex-arsenal init [--yes] [--force] [--dry-run] [--dir <path>]
   codex-arsenal list
   codex-arsenal get <id...> [--force] [--dry-run] [--dir <path>]
+  codex-arsenal doctor [--dir <path>]
 
 By default, existing files are skipped. Use --force to overwrite them.
 Use --dry-run with get or init --yes for a path and conflict preview without writing files.
+doctor inspects project guidance and Codex settings without executing or modifying them.
 `);
 }
 
@@ -57,6 +61,12 @@ async function main(argv) {
 
   if (command === "list") {
     printList();
+    return;
+  }
+
+  if (command === "doctor") {
+    const findings = await inspectProject(path.resolve(dir));
+    if (printDoctorReport(findings) !== 0) process.exitCode = 1;
     return;
   }
 

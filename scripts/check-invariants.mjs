@@ -303,6 +303,55 @@ export async function checkNoHiddenControlChars(root) {
   return { failures, detail: `${files.length} text file(s) clean` };
 }
 
+export async function checkConfigJson(root) {
+  const configRoot = path.join(root, "configs");
+  const files = await collectFiles(configRoot, new Set([".json"]));
+  const failures = [];
+
+  for (const file of files) {
+    try {
+      JSON.parse(await readFile(file, "utf8"));
+    } catch (error) {
+      failures.push(`${path.relative(root, file)} is not valid JSON: ${error.message}`);
+    }
+  }
+
+  return { failures, detail: `${files.length} JSON config(s) valid` };
+}
+
+export async function checkWorkflowSecurity(root) {
+  const workflowRoot = path.join(root, ".github", "workflows");
+  const files = await collectFiles(workflowRoot, new Set([".yml", ".yaml"]));
+  const failures = [];
+  const untrustedExpression = /\$\{\{\s*github\.(?:head_ref|event\.(?:pull_request|issue|comment)\.[a-z_]+|event\.pull_request\.head\.ref)\s*\}\}/i;
+
+  for (const file of files) {
+    const relative = path.relative(root, file);
+    const lines = (await readFile(file, "utf8")).split(/\r?\n/);
+    if (!lines.some((line) => /^\s*permissions\s*:/i.test(line))) {
+      failures.push(`${relative} has no explicit permissions declaration`);
+    }
+
+    for (let index = 0; index < lines.length; index += 1) {
+      const run = lines[index].match(/^(\s*)(?:-\s*)?run\s*:\s*(.*)$/);
+      if (!run) continue;
+      const baseIndent = run[1].length;
+      const scriptLines = [run[2]];
+      if (!run[2].trim() || /^[|>][-+]?\s*$/.test(run[2])) {
+        for (let next = index + 1; next < lines.length; next += 1) {
+          if (lines[next].trim() && lines[next].match(/^\s*/)[0].length <= baseIndent) break;
+          scriptLines.push(lines[next]);
+        }
+      }
+      if (untrustedExpression.test(scriptLines.join("\n"))) {
+        failures.push(`${relative}:${index + 1} interpolates untrusted GitHub event data directly into a run script`);
+      }
+    }
+  }
+
+  return { failures, detail: `${files.length} workflow file(s) checked` };
+}
+
 export function repositoryChecks(root = REPO_ROOT, manifest = MANIFEST, columnWidth = ID_COLUMN_WIDTH) {
   return [
     ["README tables match the manifest", () => checkReadmeMatchesManifest(root, manifest)],
@@ -310,6 +359,8 @@ export function repositoryChecks(root = REPO_ROOT, manifest = MANIFEST, columnWi
     ["skill metadata matches Agent Skills requirements", () => checkSkillNamesMatchDirectories(root)],
     ["relative links resolve", () => checkRelativeLinksResolve(root)],
     ["release tables agree", () => checkReleaseTablesAgree(root)],
+    ["config JSON parses", () => checkConfigJson(root)],
+    ["workflow permissions and shell interpolation are safe", () => checkWorkflowSecurity(root)],
     ["no hidden Unicode control characters", () => checkNoHiddenControlChars(root)]
   ];
 }
