@@ -10,6 +10,7 @@ import { readOption } from "../lib/cli-options.js";
 const execFileAsync = promisify(execFile);
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REQUIRED_COLUMNS = ["id", "should_trigger", "prompt"];
+export const OPTIONAL_COLUMNS = ["expected_skills", "success_criteria"];
 
 function sha256(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
@@ -121,10 +122,11 @@ export function validateEvalFixture(csvText, sourceLabel = "eval fixture") {
     );
   }
 
-  const extra = header.filter((column) => !REQUIRED_COLUMNS.includes(column));
+  const allowedColumns = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS];
+  const extra = header.filter((column) => !allowedColumns.includes(column));
   if (extra.length) {
     throw new Error(
-      `${sourceLabel}: unexpected column(s): ${extra.join(", ")}. Expected columns: ${REQUIRED_COLUMNS.join(", ")}`
+      `${sourceLabel}: unexpected column(s): ${extra.join(", ")}. Allowed columns: ${allowedColumns.join(", ")}`
     );
   }
 
@@ -166,11 +168,24 @@ export function validateEvalFixture(csvText, sourceLabel = "eval fixture") {
       throw new Error(`${sourceLabel} line ${entry.line} (${id}): "prompt" must be non-empty`);
     }
 
-    cases.push({
+    const reviewCase = {
       id,
       shouldTrigger: rawTrigger === "true",
       prompt
-    });
+    };
+    if (indexOf.expected_skills !== undefined && entry.fields[indexOf.expected_skills].trim()) {
+      reviewCase.expectedSkills = entry.fields[indexOf.expected_skills]
+        .split(";")
+        .map((skill) => skill.trim())
+        .filter(Boolean);
+      if (!reviewCase.expectedSkills.length) {
+        throw new Error(`${sourceLabel} line ${entry.line} (${id}): "expected_skills" must contain skill names separated by semicolons`);
+      }
+    }
+    if (indexOf.success_criteria !== undefined && entry.fields[indexOf.success_criteria].trim()) {
+      reviewCase.successCriteria = entry.fields[indexOf.success_criteria].trim();
+    }
+    cases.push(reviewCase);
   }
 
   return { headers: header, cases };
@@ -257,8 +272,12 @@ export async function generateReviewSheet({
       id: entry.id,
       expectedActivation: true,
       prompt: entry.prompt,
+      expectedSkills: entry.expectedSkills || [],
       observedActivation: null,
       outcome: null,
+      observedSkills: [],
+      successCriteria: entry.successCriteria || "",
+      evidence: "",
       notes: ""
     }));
 
@@ -268,8 +287,12 @@ export async function generateReviewSheet({
       id: entry.id,
       expectedActivation: false,
       prompt: entry.prompt,
+      expectedSkills: entry.expectedSkills || [],
       observedActivation: null,
       outcome: null,
+      observedSkills: [],
+      successCriteria: entry.successCriteria || "",
+      evidence: "",
       notes: ""
     }));
 
@@ -326,12 +349,14 @@ function formatRevisionLine(info) {
 
 function renderCaseTable(cases, expectedLabel) {
   const lines = [
-    "| ID | Expected | Prompt | Observed (`activated` / `not activated`) | Notes |",
-    "| --- | --- | --- | --- | --- |"
+    "| ID | Expected route | Prompt | Success criteria | Observed activation / skills / outcome | Evidence and notes |",
+    "| --- | --- | --- | --- | --- | --- |"
   ];
   for (const entry of cases) {
+    const expectedSkills = entry.expectedSkills?.length ? entry.expectedSkills.join("; ") : "—";
+    const expectedRoute = `${expectedLabel}; skills: ${expectedSkills}`;
     lines.push(
-      `| \`${escapeCell(entry.id)}\` | ${expectedLabel} | ${escapeCell(entry.prompt)} |  |  |`
+      `| \`${escapeCell(entry.id)}\` | ${escapeCell(expectedRoute)} | ${escapeCell(entry.prompt)} | ${escapeCell(entry.successCriteria || "—")} |  |  |`
     );
   }
   return lines.join("\n");
@@ -342,7 +367,7 @@ export function renderReviewMarkdown(sheet) {
     `# Skill Activation Review: \`${sheet.skill}\``,
     "",
     "> Manual review fixture sheet — not an automated model quality score.",
-    "> Execute each prompt with the target Codex/model version, record whether the skill activated, and note false activations or missed activations.",
+    "> Execute each prompt with the target Codex/model version. Record activation, selected skills, task outcome, and concrete evidence; this is a manual review, not an automated score.",
     "",
     "## Run Metadata",
     "",

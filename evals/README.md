@@ -22,6 +22,10 @@ id,should_trigger,prompt
 - `id`: unique case identifier within the CSV.
 - `should_trigger`: `true` for positive activation cases, `false` for negative adjacent cases.
 - `prompt`: non-empty prompt text to test against the target Codex version.
+- `expected_skills` (optional): semicolon-separated routing expectations for
+  skill-composition reviews.
+- `success_criteria` (optional): observable task-level criteria to check after
+  the prompt runs; these are reviewed manually, not auto-graded.
 
 Validate all fixture schemas and matching skill metadata locally (also run in CI
 without invoking any model):
@@ -60,6 +64,8 @@ responses automatically.
    relevant skill(s) installed under `.agents/skills/`.
 3. **Record observations** in the sheet:
    - Mark whether the skill actually activated (`activated` or `not activated`).
+   - Record which skills were actually selected, whether task-level criteria
+     passed, and the evidence that supports the outcome when those fields exist.
    - Record missed activations (expected `true`, observed `not activated`),
      false activations (expected `false`, observed `activated`), and any routing
      notes (for example, which competing skill fired instead).

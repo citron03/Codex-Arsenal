@@ -31,6 +31,22 @@ describe("eval-review: CSV parsing and schema validation", () => {
     ]);
   });
 
+  it("parses optional skill-routing and task-success criteria", () => {
+    const csv = [
+      "id,should_trigger,prompt,expected_skills,success_criteria",
+      'route,true,"Do a multi-step task",skill-orchestrator;security-review,"Complete and verify it"'
+    ].join("\n");
+
+    const { cases } = validateEvalFixture(csv, "routing.csv");
+    assert.deepEqual(cases[0], {
+      id: "route",
+      shouldTrigger: true,
+      prompt: "Do a multi-step task",
+      expectedSkills: ["skill-orchestrator", "security-review"],
+      successCriteria: "Complete and verify it"
+    });
+  });
+
   it("fails with an actionable error when required columns are missing", () => {
     assert.throws(
       () => validateEvalFixture("id,prompt\ncase_1,Do something\n", "broken.csv"),
@@ -116,6 +132,8 @@ describe("eval-review: review sheet generation", () => {
       assert.equal(sheet.summary.negativeCases, 1);
       assert.equal(sheet.positiveCases[0].observedActivation, null);
       assert.equal(sheet.positiveCases[0].notes, "");
+      assert.deepEqual(sheet.positiveCases[0].expectedSkills, []);
+      assert.equal(sheet.positiveCases[0].evidence, "");
       assert.equal(sheet.negativeCases[0].expectedActivation, false);
 
       const markdown = renderReviewMarkdown(sheet);
@@ -123,8 +141,8 @@ describe("eval-review: review sheet generation", () => {
       assert.match(markdown, /codex-cli 0\.99 \/ gpt-6\.2-sol/);
       assert.match(markdown, /## Positive Cases \(Expected: Activate\)/);
       assert.match(markdown, /## Negative Cases \(Expected: Do Not Activate\)/);
-      assert.match(markdown, /\| `pos_1` \| activate \| Run the demo workflow with checks \\\| verify \|/);
-      assert.match(markdown, /\| `neg_1` \| do not activate \| Fix a typo in README\.md \|/);
+      assert.ok(markdown.includes("| `pos_1` | activate; skills: — | Run the demo workflow with checks \\| verify | — |"));
+      assert.ok(markdown.includes("| `neg_1` | do not activate; skills: — | Fix a typo in README.md | — |"));
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -159,6 +177,8 @@ describe("eval-review: review sheet generation", () => {
       assert.equal(parsed.automatedScore, false);
       assert.ok(parsed.positiveCases.length > 0);
       assert.ok(parsed.negativeCases.length > 0);
+      assert.deepEqual(parsed.positiveCases[0].expectedSkills, ["skill-orchestrator"]);
+      assert.match(parsed.positiveCases[0].successCriteria, /Plan covers API, migration, and UI/);
 
       await assert.rejects(
         execFileAsync(process.execPath, [

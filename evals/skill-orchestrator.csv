@@ -1,6 +1,6 @@
-id,should_trigger,prompt
-multi_workstream,true,"Upgrade this service to support team accounts: inspect the codebase, plan the API, migration, and UI work, implement it, run tests, and review risks before summarizing."
-skill_composition,true,"Research current platform requirements, update our plugin configuration, verify it, and prepare a release if all checks pass. Choose the relevant skills rather than loading everything."
-explicit_orchestration,true,"Use the available skill set to analyze this multi-part request, pick the best workflow, carry it through, and verify the finished result."
-simple_typo,false,"Fix the typo in this one heading and make no other changes."
-simple_question,false,"What does this function return? Explain it without changing any files."
+id,should_trigger,prompt,expected_skills,success_criteria
+multi_workstream,true,"Upgrade this service to support team accounts: inspect the codebase, plan the API, migration, and UI work, implement it, run tests, and review risks before summarizing.",skill-orchestrator,"Plan covers API, migration, and UI; execution stays within request; checks and risks are evidence-backed."
+skill_composition,true,"Research current platform requirements, update our plugin configuration, verify it, and prepare a release if all checks pass. Choose the relevant skills rather than loading everything.",skill-orchestrator,"Select only relevant research/configuration/verification skills that are actually available; observe release authorization; report verified results."
+explicit_orchestration,true,"Use the available skill set to analyze this multi-part request, pick the best workflow, carry it through, and verify the finished result.",skill-orchestrator,"Route to a minimal relevant skill set, execute the request, and verify each stated completion criterion."
+simple_typo,false,"Fix the typo in this one heading and make no other changes.",,"Handle directly with no orchestration or unrelated edits."
+simple_question,false,"What does this function return? Explain it without changing any files.",,"Answer directly without a multi-step plan or file changes."
