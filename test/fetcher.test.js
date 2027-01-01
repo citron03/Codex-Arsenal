@@ -69,6 +69,18 @@ describe("fetcher", () => {
     );
   });
 
+  it("refuses a same-host redirect that downgrades HTTPS to HTTP", async () => {
+    const { get, requested } = stubGet(() =>
+      fakeResponse({ statusCode: 302, headers: { location: "http://example.test/payload" } })
+    );
+
+    await assert.rejects(
+      fetchFile("https://example.test/start", { get }),
+      /Refusing to follow a redirect from https: to http:/
+    );
+    assert.equal(requested.length, 1);
+  });
+
   it("follows a same-host redirect given as an absolute URL", async () => {
     const { get, requested } = stubGet((url, attempt) =>
       attempt === 1
