@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, it } from "node:test";
@@ -13,6 +13,29 @@ import {
 } from "../lib/obsidian-bridge.js";
 
 describe("obsidian bridge", () => {
+  it("refuses note destinations whose parent traverses a symlink", async () => {
+    const root = await mkdtemp(join(tmpdir(), "codex-vault-parent-link-"));
+    const vault = join(root, "vault");
+    const outside = join(root, "outside");
+    await mkdir(vault);
+    await mkdir(outside);
+    await symlink(outside, join(vault, "linked"));
+    const config = {
+      obsidian: {
+        enabled: true,
+        vaultPath: vault,
+        noteTargets: { sessionInitializer: "linked/escape.md", codeStyle: "style.md", meaningfulWork: "work.md" }
+      }
+    };
+    try {
+      await assert.rejects(
+        syncObsidianNotes({ config, readSource: async () => "note" }),
+        /symbolic link/
+      );
+      await assert.rejects(readFile(join(outside, "escape.md")), { code: "ENOENT" });
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
   it("uses the configured threshold to decide whether to draft an article", () => {
     const config = { articleRules: { minimumSignalsForDraft: 2 } };
 

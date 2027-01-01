@@ -138,11 +138,30 @@ describe("installer", () => {
 
       assert.equal(result.installed, 0);
       assert.equal(result.failed, 1);
-      assert.match(result.failures[0].error, /Refusing to write through a symbolic link/);
+      assert.match(result.failures[0].error, /symbolic link/);
       assert.equal(await readFile(outsideFile, "utf8"), "original");
     } finally {
       await rm(rootDir, { recursive: true, force: true });
     }
+  });
+
+  it("refuses to write through a symbolic-link parent directory", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "codex-arsenal-parent-link-"));
+    const targetDir = join(rootDir, "target");
+    const outsideDir = join(rootDir, "outside");
+    try {
+      await mkdir(targetDir);
+      await mkdir(outsideDir);
+      await symlink(outsideDir, join(targetDir, "linked"));
+      const result = await installItems(
+        [{ id: "link-parent", files: [{ src: "source.txt", dest: "linked/escape.txt" }] }],
+        targetDir,
+        { readSourceFile: async () => "blocked" }
+      );
+      assert.equal(result.failed, 1);
+      assert.match(result.failures[0].error, /symbolic link/);
+      await assert.rejects(readFile(join(outsideDir, "escape.txt")), { code: "ENOENT" });
+    } finally { await rm(rootDir, { recursive: true, force: true }); }
   });
 
   it("rejects manifest destinations outside the target directory", async () => {
