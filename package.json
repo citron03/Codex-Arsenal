@@ -52,8 +52,8 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/commit-analyzer": "^14.0.0",
     "git-log-parser": "^1.2.1",
-    "semantic-release": "^25.0.9"
+    "semantic-release": "^26.0.3"
   }
 }
